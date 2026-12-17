@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- 외부로 아무것도 보내거나 불러오지 않도록 브라우저가 강제 (사진은 blob: URL로만 표시) -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' blob:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
 <title>PicturePix 증명사진 규격 변환기</title>
 <style>
   :root {
@@ -71,8 +74,8 @@
       <div class="card">
         <h2>2. 출력 설정</h2>
         <div class="row">
-          <div><label for="tw">가로(px)</label><input id="tw" type="number" value="413" min="1"></div>
-          <div><label for="th">세로(px)</label><input id="th" type="number" value="531" min="1"></div>
+          <div><label for="tw">가로(px)</label><input id="tw" type="number" value="413" min="1" max="4000"></div>
+          <div><label for="th">세로(px)</label><input id="th" type="number" value="531" min="1" max="4000"></div>
           <div><label for="maxkb">최대 용량(KB)</label><input id="maxkb" type="number" value="500" min="1"></div>
           <div><label for="dpi">해상도(dpi)</label><input id="dpi" type="number" value="300" min="1" max="1200"></div>
         </div>
@@ -97,6 +100,8 @@
 "use strict";
 // 제출처가 허용하는 범위(안내 표시와 합격 판정에 사용)
 const RANGE_W = [395, 431], RANGE_H = [507, 550];
+// 출력 한 변의 최대 픽셀 (너무 큰 값으로 탭이 멈추는 것 방지)
+const MAX_DIM = 4000;
 
 const $ = id => document.getElementById(id);
 const els = {
@@ -136,7 +141,8 @@ els.drop.addEventListener("drop", e => loadFile(e.dataTransfer.files[0]));
 
 /* ---------- 자르기 영역 ---------- */
 function targetDims() {
-  return { W: Math.max(1, Math.round(+els.tw.value || 413)), H: Math.max(1, Math.round(+els.th.value || 531)) };
+  const clamp = (v, d) => Math.min(MAX_DIM, Math.max(1, Math.round(+v || d)));
+  return { W: clamp(els.tw.value, 413), H: clamp(els.th.value, 531) };
 }
 
 // 원본 좌표계의 자르기 사각형 (목표 가로세로비 유지, 이미지 밖으로 나가지 않도록 보정)
